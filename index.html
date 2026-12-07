@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Проверки на стороне клиента</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 20px; 
+            background-color: #f4f6f8; 
+            display: flex; 
+            justify-content: center; 
+            margin: 0;
+            min-height: 100vh;
+            align-items: center;
+        }
+        .container { 
+            background: white; 
+            padding: 30px 40px; 
+            border-radius: 10px; 
+            width: 100%; 
+            max-width: 450px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+        h2 { text-align: center; color: #333; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #777; font-size: 14px; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #444; }
+        input[type="text"], input[type="number"] { 
+            width: 100%; 
+            padding: 10px 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            box-sizing: border-box; 
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus, input[type="number"]:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+        .checkbox-group label {
+            font-weight: normal;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+        
+        /* Стили для ошибок (аналогично ASP.NET MVC) */
+        .field-validation-error { 
+            color: #dc3545; 
+            font-size: 13px; 
+            margin-top: 5px; 
+            display: block; 
+            min-height: 18px;
+        }
+        .input-validation-error {
+            border-color: #dc3545 !important;
+            background-color: #fdf2f2 !important;
+        }
+        .input-validation-valid {
+            border-color: #28a745 !important;
+        }
+        
+        button { 
+            width: 100%;
+            padding: 12px; 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        button:hover { background: #0056b3; }
+        
+        .success-msg {
+            color: #155724;
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 12px;
+            border-radius: 5px;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Создание профиля</h2>
+        <p class="subtitle">Имитация ASP.NET MVC + jQuery Validation</p>
+
+        <!-- Форма -->
+        <form id="profileForm" novalidate>
+            
+            <!-- 1. Аналог [StringLengthRange] -->
+            <div class="form-group">
+                <label for="username">Имя пользователя:</label>
+                <input type="text" id="username" name="username" placeholder="От 3 до 10 символов">
+                <span class="field-validation-error" id="usernameError"></span>
+            </div>
+
+            <!-- 2. Твоя проверка: Аналог [PositiveNumber] (Задание на JS) -->
+            <div class="form-group">
+                <label for="age">Возраст (только положительное число):</label>
+                <input type="number" id="age" name="age" placeholder="Например: 20">
+                <span class="field-validation-error" id="ageError"></span>
+            </div>
+
+            <!-- 3. Аналог [Equal] для чекбокса -->
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="agree" name="agree">
+                    Я согласен с условиями (EULA)
+                </label>
+                <span class="field-validation-error" id="agreeError"></span>
+            </div>
+
+            <button type="submit">Отправить</button>
+            <div class="success-msg" id="successMsg">Все проверки пройдены успешно! Форма отправлена.</div>
+        </form>
+    </div>
+
+    <!-- Подключаем jQuery (как в ASP.NET MVC) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Подключаем библиотеку валидации -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+
+    <!-- Твой JavaScript код проверок (имитация Scripts/Validation/...) -->
+    <script>
+        $(document).ready(function () {
+            
+            // --- 1. ДОБАВЛЯЕМ КАСТОМНЫЕ ПРАВИЛА (как в методичке) ---
+
+            // Правило для StringLengthRange
+            $.validator.addMethod("stringlengthrange", function (value, element, param) {
+                return this.optional(element) || (value.length >= param[0] && value.length <= param[1]);
+            }, "Длина имени должна быть от {0} до {1} символов.");
+
+            // Правило для PositiveNumber (ТВОЕ ЗАДАНИЕ)
+            $.validator.addMethod("positivenumber", function (value, element) {
+                return this.optional(element) || parseFloat(value) > 0;
+            }, "Значение должно быть больше нуля.");
+
+            // Правило Equal для чекбокса
+            $.validator.addMethod("equal", function (value, element, param) {
+                if ($(element).attr("type") === "checkbox") {
+                    value = String($(element).is(":checked")).toLowerCase();
+                    param = String(param).toLowerCase();
+                }
+                return value === param;
+            });
+
+
+            // --- 2. ИНИЦИАЛИЗИРУЕМ ВАЛИДАЦИЮ ФОРМЫ ---
+            $("#profileForm").validate({
+                rules: {
+                    username: {
+                        required: true,
+                        stringlengthrange: [3, 10] // Передаем параметры min, max
+                    },
+                    age: {
+                        required: true,
+                        positivenumber: true // Наше новое правило
+                    },
+                    agree: {
+                        equal: "True" // Имитация valuetocompare="True"
+                    }
+                },
+                messages: {
+                    username: {
+                        required: "Пожалуйста, введите имя.",
+                        stringlengthrange: "Длина имени должна быть от 3 до 10 символов."
+                    },
+                    age: {
+                        required: "Пожалуйста, укажите возраст.",
+                        positivenumber: "Возраст должен быть больше нуля."
+                    },
+                    agree: {
+                        equal: "Вы должны согласиться с условиями."
+                    }
+                },
+                // Действия при успешной отправке
+                submitHandler: function (form) {
+                    $("#successMsg").slideDown();
+                    // Если это был бы реальный сервер, здесь был бы form.submit();
+                },
+                // Оформление (классы CSS как в ASP.NET MVC)
+                errorClass: "input-validation-error",
+                errorElement: "span",
+                errorPlacement: function (error, element) {
+                    // Куда вставлять текст ошибки (в наши span-блоки)
+                    if (element.attr("id") === "username") $("#usernameError").text(error.text());
+                    else if (element.attr("id") === "age") $("#ageError").text(error.text());
+                    else if (element.attr("id") === "agree") $("#agreeError").text(error.text());
+                },
+                // Очистка ошибки при вводе
+                success: function (label, element) {
+                    var id = $(element).attr("id");
+                    if (id === "username") $("#usernameError").text("");
+                    else if (id === "age") $("#ageError").text("");
+                    else if (id === "agree") $("#agreeError").text("");
+                }
+            });
+
+            // Принудительно убираем класс ошибки с чекбокса при клике
+            $("#agree").on("change", function() {
+                if ($(this).is(":checked")) {
+                    $(this).removeClass("input-validation-error");
+                    $("#agreeError").text("");
+                }
+            });
+        });
+    </script>
+</body>
+</html>
